@@ -22,6 +22,7 @@ namespace FORMLIST
 		std::vector<std::string> objectsRemove;
 		std::vector<std::string> formsToReplace;
 		std::vector<std::string> formsToReplaceWith;
+		std::vector<std::string> modNames;
 
 	};
 

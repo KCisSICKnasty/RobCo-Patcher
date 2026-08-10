@@ -12,15 +12,24 @@
 #include <object_formlist.h>
 #include <object_leveledLists.h>
 #include <object_misc.h>
+#include <object_projectile.h>
+#include <object_explosion.h>
 #include <object_npcs.h>
 #include <object_omod.h>
 #include <object_races.h>
 #include <object_weapons.h>
+#include <object_aimModel.h>
 #include <regex>
 #include <string>
 #include <map>
 #include <vector>
 #include <algorithm>
+
+#ifdef GetPrivateProfileInt
+#	undef GetPrivateProfileInt
+#endif
+#define GetPrivateProfileInt GetPrivateProfileIntA
+
 
 
 using namespace std;
@@ -29,7 +38,21 @@ const char* configFile = ".\\Data\\F4se\\Plugins\\RobCo_Patcher.ini";
 const char* settingsSection = "Patcher";
 const char* settingsSectionLog = "Log";
 const char* settingsSectionFeatures = "Features";
+bool llLoaded = false;
 
+namespace instance_data
+{
+	// Fallout 4 1.10.163 (OG): BGSMod::Template::Items::CreateInstanceDataForReference
+	// This is the native reference refresh path used by Bethesda when a reference
+	// is initialized.  It preserves an existing BGSObjectInstanceExtra (the
+	// reference's attached OMODs) and rebuilds the calculated InstanceData.
+	bool CreateInstanceDataForReference(RE::TESObjectREFR* a_reference, const RE::INSTANCE_FILTER* a_filter, bool a_useDefault)
+	{
+		using func_t = bool (*)(RE::TESObjectREFR*, const RE::INSTANCE_FILTER*, bool);
+		REL::Relocation<func_t> func{ REL::ID(67834) };
+		return func(a_reference, a_filter, a_useDefault);
+	}
+}
 //typedef bool(_AddKeyword)(RE::TESNPC* actor, RE::BGSKeyword* keyword);
 //REL::Relocation<_AddKeyword> AddKeywordInternal{ REL::ID(1024161) };
 //1402D40 1011651
@@ -146,7 +169,17 @@ const char* settingsSectionFeatures = "Features";
 namespace
 {
 
-
+	void loadLLChanges()
+	{
+		//if (!llLoaded && GetPrivateProfileInt(settingsSection, "iEnableLeveledListPatching", 0, configFile)) {
+		//	const auto start_time{ std::chrono::system_clock::now() };
+		//	LEVELEDLISTS::readConfig(".\\Data\\F4se\\Plugins\\RobCo_Patcher\\leveledList\\");
+		//	const auto elapsed{ std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now() - start_time) };
+		//	double seconds = static_cast<double>(elapsed.count()) / 1000000.0;
+		//	logger::info(">>>>>>>>>>>>>>>>>>>>>>>>>>> LeveledList Patcher finished in {} seconds", seconds);
+		//	//llLoaded = true;
+		//}
+	}
 
 	void MessageHandler(F4SE::MessagingInterface::Message* a_msg)
 	{
@@ -155,60 +188,134 @@ namespace
 		}
 
 		switch (a_msg->type) {
+		
+		case F4SE::MessagingInterface::kNewGame:
+			{
+				loadLLChanges();
+				break;
+			};
+
 		case F4SE::MessagingInterface::kGameDataReady:
 			{
 				if (static_cast<bool>(a_msg->data)) {
+					try {
+					const auto total_start_time = std::chrono::steady_clock::now();
 					GAMEFORMS::DefineGameForms();
 
 					
 
 					if (GetPrivateProfileInt(settingsSection, "iEnableAmmoPatching", 0, configFile)) {
+						const auto start_time{ std::chrono::system_clock::now() };
 						AMMOS::readConfig(".\\Data\\F4se\\Plugins\\RobCo_Patcher\\ammo\\");
+						const auto elapsed{ std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now() - start_time) };
+						double seconds = static_cast<double>(elapsed.count()) / 1000000.0;
+						logger::info(">>>>>>>>>>>>>>>>>>>>>>>>>>> Ammo Patcher finished in {} seconds", seconds);
 					}
 
 					if (GetPrivateProfileInt(settingsSection, "iEnableWeaponPatching", 0, configFile)) {
+						const auto start_time{ std::chrono::system_clock::now() };
 						WEAPONS::readConfig(".\\Data\\F4se\\Plugins\\RobCo_Patcher\\weapon\\");
+						const auto elapsed{ std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now() - start_time) };
+						double seconds = static_cast<double>(elapsed.count()) / 1000000.0;
+						logger::info(">>>>>>>>>>>>>>>>>>>>>>>>>>> Weapon Patcher finished in {} seconds", seconds);
 					}
 
 					if (GetPrivateProfileInt(settingsSection, "iEnableRacePatching", 0, configFile)) {
+						const auto start_time{ std::chrono::system_clock::now() };
 						RACES::readConfig(".\\Data\\F4se\\Plugins\\RobCo_Patcher\\race\\");
+						const auto elapsed{ std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now() - start_time) };
+						double seconds = static_cast<double>(elapsed.count()) / 1000000.0;
+						logger::info(">>>>>>>>>>>>>>>>>>>>>>>>>>> Race Patcher finished in {} seconds", seconds);
 					}
 
 					if (GetPrivateProfileInt(settingsSection, "iEnableNPCPatching", 0, configFile)) {
+						const auto start_time{ std::chrono::system_clock::now() };
 						NPCS::readConfig(".\\Data\\F4se\\Plugins\\RobCo_Patcher\\npc");
+						const auto elapsed{ std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now() - start_time) };
+						double seconds = static_cast<double>(elapsed.count()) / 1000000.0;
+						logger::info(">>>>>>>>>>>>>>>>>>>>>>>>>>> NPC Patcher finished in {} seconds", seconds);
 					}
-
-
 
 					if (GetPrivateProfileInt(settingsSection, "iEnableArmorPatching", 0, configFile)) {
+						const auto start_time{ std::chrono::system_clock::now() };
 						ARMORS::readConfig(".\\Data\\F4se\\Plugins\\RobCo_Patcher\\armor\\");
-					}
-
-					if (GetPrivateProfileInt(settingsSection, "iEnableFormlistPatching", 0, configFile)) {
-						FORMLIST::readConfig(".\\Data\\F4se\\Plugins\\RobCo_Patcher\\formList\\");
+						const auto elapsed{ std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now() - start_time) };
+						double seconds = static_cast<double>(elapsed.count()) / 1000000.0;
+						logger::info(">>>>>>>>>>>>>>>>>>>>>>>>>>> Armor Patcher finished in {} seconds", seconds);
 					}
 
 					if (GetPrivateProfileInt(settingsSection, "iEnableConstructibleObjectPatching", 0, configFile)) {
+						const auto start_time{ std::chrono::system_clock::now() };
 						COBJ::readConfig(".\\Data\\F4se\\Plugins\\RobCo_Patcher\\constructibleObject\\");
-					}
-
-					if (GetPrivateProfileInt(settingsSection, "iEnableLeveledListPatching", 0, configFile)) {
-						LEVELEDLISTS::readConfig(".\\Data\\F4se\\Plugins\\RobCo_Patcher\\leveledList\\");
+						const auto elapsed{ std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now() - start_time) };
+						double seconds = static_cast<double>(elapsed.count()) / 1000000.0;
+						logger::info(">>>>>>>>>>>>>>>>>>>>>>>>>>> Constructible Object Patcher finished in {} seconds", seconds);
 					}
 
 					if (GetPrivateProfileInt(settingsSection, "iEnableObjectModificationPatching", 0, configFile)) {
+						const auto start_time{ std::chrono::system_clock::now() };
 						OMOD::readConfig(".\\Data\\F4se\\Plugins\\RobCo_Patcher\\objectModification\\");
+						const auto elapsed{ std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now() - start_time) };
+						double seconds = static_cast<double>(elapsed.count()) / 1000000.0;
+						logger::info(">>>>>>>>>>>>>>>>>>>>>>>>>>> Object Modification Patcher finished in {} seconds", seconds);
 					}
 
 					if (GetPrivateProfileInt(settingsSection, "iEnableMiscPatching", 0, configFile)) {
+						const auto start_time{ std::chrono::system_clock::now() };
 						MISC::readConfig(".\\Data\\F4se\\Plugins\\RobCo_Patcher\\misc\\");
+						const auto elapsed{ std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now() - start_time) };
+						double seconds = static_cast<double>(elapsed.count()) / 1000000.0;
+						logger::info(">>>>>>>>>>>>>>>>>>>>>>>>>>> Misc Patcher finished in {} seconds", seconds);
+					}
+
+					if (GetPrivateProfileInt(settingsSection, "iEnableProjectilePatching", 0, configFile)) {
+						const auto start_time{ std::chrono::system_clock::now() };
+						PROJECTILE::readConfig(".\\Data\\F4se\\Plugins\\RobCo_Patcher\\projectile\\");
+						const auto elapsed{ std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now() - start_time) };
+						logger::info(">>>>>>>>>>>>>>>>>>>>>>>>>>> Projectile Patcher finished in {} seconds", static_cast<double>(elapsed.count()) / 1000000.0);
+					}
+
+					if (GetPrivateProfileInt(settingsSection, "iEnableExplosionPatching", 0, configFile)) {
+						const auto start_time{ std::chrono::system_clock::now() };
+						EXPLOSION::readConfig(".\\Data\\F4se\\Plugins\\RobCo_Patcher\\explosion\\");
+						const auto elapsed{ std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now() - start_time) };
+						logger::info(">>>>>>>>>>>>>>>>>>>>>>>>>>> Explosion Patcher finished in {} seconds", static_cast<double>(elapsed.count()) / 1000000.0);
 					}
 
 					if (GetPrivateProfileInt(settingsSection, "iEnableIngestiblePatching", 0, configFile)) {
+						const auto start_time{ std::chrono::system_clock::now() };
 						ALCH::readConfig(".\\Data\\F4se\\Plugins\\RobCo_Patcher\\ingestible\\");
+						const auto elapsed{ std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now() - start_time) };
+						double seconds = static_cast<double>(elapsed.count()) / 1000000.0;
+						logger::info(">>>>>>>>>>>>>>>>>>>>>>>>>>> Ingestible Patcher finished in {} seconds", seconds);
+					}
+
+					if (GetPrivateProfileInt(settingsSection, "iEnableFormlistPatching", 0, configFile)) {
+						const auto start_time{ std::chrono::system_clock::now() };
+						FORMLIST::readConfig(".\\Data\\F4se\\Plugins\\RobCo_Patcher\\formList\\");
+						const auto elapsed{ std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now() - start_time) };
+						double seconds = static_cast<double>(elapsed.count()) / 1000000.0;
+						logger::info(">>>>>>>>>>>>>>>>>>>>>>>>>>> FormList Patcher finished in {} seconds", seconds);
+					}
+
+					if (GetPrivateProfileInt(settingsSection, "iEnableAimModelPatching", 0, configFile)) {
+						const auto start_time{ std::chrono::system_clock::now() };
+						AIMMODEL::readConfig(".\\Data\\F4se\\Plugins\\RobCo_Patcher\\aimModel\\");
+						const auto elapsed{ std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now() - start_time) };
+						double seconds = static_cast<double>(elapsed.count()) / 1000000.0;
+						logger::info(">>>>>>>>>>>>>>>>>>>>>>>>>>> AimModel Patcher finished in {} seconds", seconds);
+					}
+
+					if (!llLoaded && GetPrivateProfileInt(settingsSection, "iEnableLeveledListPatching", 0, configFile)) {
+						const auto start_time{ std::chrono::system_clock::now() };
+						LEVELEDLISTS::readConfig(".\\Data\\F4se\\Plugins\\RobCo_Patcher\\leveledList\\");
+						const auto elapsed{ std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now() - start_time) };
+						double seconds = static_cast<double>(elapsed.count()) / 1000000.0;
+						logger::info(">>>>>>>>>>>>>>>>>>>>>>>>>>> LeveledList Patcher finished in {} seconds", seconds);
 					}
 
 					if (GetPrivateProfileInt(settingsSectionFeatures, "iEnableREFRCreateNewInstanceData", 0, configFile)) {
+						const auto start_time{ std::chrono::system_clock::now() };
 						//const auto dataHandler = RE::TESDataHandler::GetSingleton();
 						////RE::BSTArray<RE::TESObjectREFR*> refs = dataHandler->GetFormArray<RE::TESObjectREFR>();
 						////logger::debug(FMT_STRING("weapon instanceData count {}"), refs.size());
@@ -323,55 +430,77 @@ namespace
 						//bool enableArmorsCleanup = GetPrivateProfileInt(settingsSectionFeatures, "iEnableREFRCleanupArmors", 0, configFile);
 
 						//allForms.second.get().lock_write();
-						for (auto [key, form] : *allForms.first) {
+						for (const auto& [key, form] : *allForms.first) {
+
+							//if (form && form->As<RE::TESFullName>()) {
+							//	logger::debug("Get Name of Form: {}", form->As<RE::TESFullName>()->fullName.c_str());
+							//}
+
+							//if (form && form->formType == RE::ENUM_FORM_ID::kACHR) {
+							//	auto tActor = form->As<RE::Actor>();
+							//	//logger::debug("Actor found");
+							//	if (tActor ) {
+							//		//if (tActor->extraList->HasType(RE::EXTRA_DATA_TYPE::kLeveledCreature) || tActor->extraList->HasType(RE::EXTRA_DATA_TYPE::kLevCreaMod)) {
+							//		//tActor->extraList->RemoveExtra((RE::EXTRA_DATA_TYPE::kLeveledCreature));
+							//		//tActor->extraList->RemoveExtra((RE::EXTRA_DATA_TYPE::kLevCreaMod));
+							//		//tActor->extraList->RemoveExtra((RE::EXTRA_DATA_TYPE::kFlags));
+							//		logger::debug("changed flags for {}", tActor->data.objectReference->As<RE::TESNPC>()->fullName);
+							//		//tActor->As<RE::TESActorBaseData>()->actorData.actorBaseFlags.reset(RE::ACTOR_BASE_DATA::Flag::kPCLevelMult);
+							//		//tActor->As<RE::TESActorBaseData>()->actorData.actorBaseFlags.reset(RE::ACTOR_BASE_DATA::Flag::kAutoCalcStats);
+							//		//tActor->extraList->CreateInstanceData(tActor->data.objectReference, false);
+							//		//}
+							//		tActor->data.objectReference->As<RE::TESNPC>()->actorData.actorBaseFlags.reset(RE::ACTOR_BASE_DATA::Flag::kPCLevelMult);
+							//		tActor->data.objectReference->As<RE::TESNPC>()->actorData.actorBaseFlags.reset(RE::ACTOR_BASE_DATA::Flag::kAutoCalcStats);
+							//		tActor->InitValues();
+							//	}
+							//}
+
 							if (form && form->formType == RE::ENUM_FORM_ID::kREFR) {
+								
 								RE::TESObjectREFR* refr = static_cast<RE::TESObjectREFR*>(form);
 
 								if (refr && refr->data.objectReference) {
 									RE::TESBoundObject* ref = refr->data.objectReference;
 									if (ref) {
-										if ( ref->formType == RE::ENUM_FORM_ID::kWEAP) {
+										if (ref->formType == RE::ENUM_FORM_ID::kWEAP || ref->formType == RE::ENUM_FORM_ID::kARMO) {
 											if (refr->extraList && refr->extraList->HasType(RE::EXTRA_DATA_TYPE::kInstanceData)) {
-												refr->extraList->RemoveExtra(RE::EXTRA_DATA_TYPE::kInstanceData);
-												
-												//auto test = refr->extraList->GetByType(RE::EXTRA_DATA_TYPE::kInstanceData);
-												// Assuming you have defined 'refr' and it is a valid pointer to ExtraDataList
-												//int64_t instanceDataAddress = refr->extraList->GetInstanceData();
-												//RE::TBO_InstanceData* InstanceData = (RE::TBO_InstanceData*)instanceDataAddress;
+												const bool hadObjectInstance = refr->extraList->HasType(RE::EXTRA_DATA_TYPE::kObjectInstance);
+												if (!hadObjectInstance) {
+													// The native refresh may create an ObjectInstance extra for ordinary
+													// world references.  Do not mark a previously unmodified reference
+													// as changed solely to refresh its calculated base data.
+													logger::debug(FMT_STRING("reference formID {:08X}: skipping InstanceData refresh because it has no OMOD/ObjectInstance data"), refr->formID);
+													continue;
+												}
+														auto oldInstanceData = refr->extraList->RemoveExtra(RE::EXTRA_DATA_TYPE::kInstanceData);
+												if (!oldInstanceData) {
+													logger::warn(FMT_STRING("reference formID {:08X}: failed to remove old InstanceData; refresh skipped"), refr->formID);
+													continue;
+												}
 
-
-												
-												//RE::TESObjectWEAP::InstanceData* instance = (RE::TESObjectWEAP::InstanceData*)InstanceData;
-												//const RE::TBO_InstanceData* InstanceData = RE::fallout_cast<const RE::TBO_InstanceData*>(refr->extraList->GetInstanceData());
-
-												RE::TBO_InstanceData* newRef = refr->extraList->CreateInstanceData(refr->data.objectReference, false);
-												refr->extraList->SetInstanceData(newRef, refr->data.objectReference);
-												logger::debug(FMT_STRING("weapon formID {:08X} created new InstanceData"), refr->formID);
-												//RE::TESObjectWEAP::InstanceData* instance = (RE::TESObjectWEAP::InstanceData*)newRef;
-												//auto* wrefr = (RE::TESObjectWEAP*)ref;
-												//if (instance) {
-												//	logger::debug(FMT_STRING("weapon formID {:08X} damage {} -> {}"), ref->formID, wrefr->weaponData.attackDamage, instance->attackDamage);
-												//}
-												//if (refr->extraList->HasType(RE::EXTRA_DATA_TYPE::kInstanceData)) {
-												//	logger::debug(FMT_STRING("Removed - Has Instance Data"));
-												//} else {
-												//	logger::debug(FMT_STRING("Removed - No Instance Data"));
-												//}
-												//refr->extraList->CreateInstanceData(ref, false);
-												//if (refr->extraList->HasType(RE::EXTRA_DATA_TYPE::kInstanceData)) {
-												//	logger::debug(FMT_STRING("Added - Has Instance Data"));
-												//} else {
-												//	logger::debug(FMT_STRING("Added - No Instance Data"));
-												//}
-												//logger::debug(FMT_STRING("weapon formID {:08X}"), ref->formID);
-												// Access the Data member using the arrow operator
-												//RE::TESBoundObject* ref = refr->data.objectReference;
-												//auto* wrefr = (RE::TESObjectWEAP*)ref;
-												//RE::TESObjectWEAP::Data* data = reinterpret_cast<RE::TESObjectWEAP::Data*>(ref);
-												//RE::TESObjectWEAP::InstanceData* instanceData = reinterpret_cast<RE::TESObjectWEAP::InstanceData*>(data);
-												
-												//logger::debug(FMT_STRING("weapon formID {:08X} damage {} ->  {}"), ref->formID, wrefr->weaponData.attackDamage, instanceData->attackDamage);
+												// The native helper preserves BGSObjectInstanceExtra (OMOD attachments),
+												// rebuilds the calculated InstanceData, and marks the reference changed.
+												const bool createdObjectInstance = instance_data::CreateInstanceDataForReference(refr, nullptr, true);
+												if (!refr->extraList->HasType(RE::EXTRA_DATA_TYPE::kInstanceData)) {
+													// Some objects have no template component.  The lower-level native
+													// builder still knows how to rebuild from an existing object extra.
+												refr->extraList->CreateInstanceData(ref, false);
 											}
+
+												if (!refr->extraList->HasType(RE::EXTRA_DATA_TYPE::kInstanceData)) {
+													// Do not leave a live reference without calculated data if the
+													// native rebuild could not allocate it.
+													refr->extraList->AddExtra(oldInstanceData.release());
+													logger::warn(FMT_STRING("reference formID {:08X}: InstanceData rebuild failed; restored previous data"), refr->formID);
+													continue;
+												}
+
+												const bool hasObjectInstance = refr->extraList->HasType(RE::EXTRA_DATA_TYPE::kObjectInstance);
+												if (hadObjectInstance && !hasObjectInstance) {
+													logger::error(FMT_STRING("reference formID {:08X}: native refresh lost BGSObjectInstanceExtra/OMOD data"), refr->formID);
+												}
+												logger::debug(FMT_STRING("reference formID {:08X} refreshed InstanceData (OMOD data preserved={}, native object extra created={})"), refr->formID, hasObjectInstance, createdObjectInstance);
+										}
 										}
 
 										//if (refr->formType == RE::ENUM_FORM_ID::kACHR) {
@@ -393,15 +522,37 @@ namespace
 										//	//logger::debug(FMT_STRING("exchanged armor {:08X} with weapon {:08X} "), form->formID, currentform->formID);
 										//	//refr->data.objectReference = currentform->As<RE::TESBoundObject>();
 										//}
+
 									}
+
+
+
+
+
+
 								}
+
+
+
+
+
+
 							}
 						}
 						//allForms.second.get().unlock_write();
 
 
+						const auto elapsed{ std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now() - start_time) };
+						double seconds = static_cast<double>(elapsed.count()) / 1000000.0;
+						logger::info(">>>>>>>>>>>>>>>>>>>>>>>>>>> REFRCreateNewInstanceData finished in {} seconds", seconds);
 
-
+					}
+					const auto total_elapsed = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - total_start_time);
+					logger::info(">>>>>>>>>>>>>>>>>>>>>>>>> Total patcher runtime: {} seconds", static_cast<double>(total_elapsed.count()) / 1000000.0);
+					} catch (const std::exception& e) {
+						logger::critical(FMT_STRING("Patcher processing aborted after an unexpected error: {}"), e.what());
+					} catch (...) {
+						logger::critical("Patcher processing aborted after an unknown exception");
 					}
 				}
 
@@ -505,7 +656,7 @@ namespace
 			}
 		case F4SE::MessagingInterface::kPostLoadGame:
 			{
-
+				loadLLChanges();
 				//auto settingCol = RE::INIPrefSettingCollection::GetSingleton();
 				//if (settingCol) {
 				//	RE::Setting* difficulty_setting = settingCol->GetSetting("iDifficulty:GamePlay");
@@ -518,35 +669,41 @@ namespace
 				//} else {
 				//	logger::debug("INISettingCollection is null.");
 				//}
-				
-
-				
-				for (auto it = RE::GameSettingCollection::GetSingleton()->settings.begin(); it != RE::GameSettingCollection::GetSingleton()->settings.end(); ++it) {
-					if (strcmp((it)->first.c_str(), "fDiffMultHPToPCTSV") == 0) {
-						logger::debug(FMT_STRING("fDiffMultHPToPCTSV {} "), it->second->GetFloat());
-						//logger::debug(" found");
-					}
-				}
 
 				if (GetPrivateProfileInt(settingsSectionFeatures, "iEnableReCalculateStatsWithSaveLoad", 0, configFile)) {
 					auto endurance = (RE::ActorValueInfo*)GetFormFromIdentifier("Fallout4.esm|000002c4");
 
 					auto player = (RE::Actor*)GetFormFromIdentifier("Fallout4.esm|14");
-					if (player) {
+					if (player && endurance) {
 						player->SetBaseActorValue(*endurance, player->GetBaseActorValue(*endurance));
 						logger::debug("Recalculating Player stats...");
 					}
 					logger::debug("Recalculating NPC stats...");
 					const auto processList = RE::ProcessLists::GetSingleton();
-					for (const auto& handle : processList->highActorHandles) {
-						RE::Actor* actor = handle.get().get();
-						if (!actor)
-							continue;
-						if (actor->race) {
-							actor->SetBaseActorValue(*endurance, actor->GetBaseActorValue(*endurance));
+					if (processList && endurance && processList->highActorHandles.size() > 0 ) {
+						for (const auto& handle : processList->highActorHandles) {
+						
+							if (!handle)
+								continue;
+							if (!handle.get())
+								continue;
+							if (!handle.get().get())
+								continue;
+							RE::Actor* actor = handle.get().get();
+						
+
+						
+						
+							if (!actor)
+								continue;
+							if (actor->race && actor->data.objectReference) {
+								actor->SetBaseActorValue(*endurance, actor->GetBaseActorValue(*endurance));
+							}
 						}
 					}
-					logger::debug(FMT_STRING("Updated {} active NPCs"), processList->highActorHandles.size());
+					if (processList) {
+						logger::debug(FMT_STRING("Updated {} active NPCs"), processList->highActorHandles.size());
+					}
 					//for (const auto& handle : processList->middleHighActorHandles) {
 					//	RE::Actor* actor = handle.get().get();
 					//	if (!actor)

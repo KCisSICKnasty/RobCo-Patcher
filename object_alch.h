@@ -29,8 +29,10 @@ namespace ALCH
 		std::vector<std::string> keywordsToRemove;
 		std::string filterType;
 		std::string capsvalue;
+		std::string clear;
 		std::string weight;
 		std::string fullName;
+		std::vector<std::string> modNames;
 		std::vector<std::vector<std::string>> addedObjects;
 		std::vector<std::string> removedObjects;
 		std::vector<std::vector<std::string>> changedObjects;

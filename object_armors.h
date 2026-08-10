@@ -24,9 +24,16 @@ struct patch_instruction_armor
 	std::vector<std::string> damageTypes;
 	std::vector<float> values1;
 	std::vector<float> values2;
+	std::vector<std::string> damageTypesMult;
+	std::vector<float> valuesMult1;
+	std::vector<float> valuesMult2;
 	std::string damageResist;
+	std::string damageResistMult;
+	std::string damageResistToAdd;
 	std::string weight;
+	std::string weightMult;
 	std::string health;
+	std::string healthMult;
 	std::string objectEffect;
 	std::vector<std::string> setBipedSlot;
 	std::vector<std::string> removeBipedSlot;
@@ -38,6 +45,8 @@ struct patch_instruction_armor
 	std::vector<std::string> attachParentSlotKeywordsToAdd;
 	std::vector<std::string> attachParentSlotKeywordsToRemove;
 	std::string fullName;
+	std::vector<std::string> modNames;
+	std::string INRD;
 };
 
 struct patch_instruction_armor create_patch_instruction_armor(const std::string& line);
