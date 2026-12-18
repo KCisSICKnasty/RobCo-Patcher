@@ -1,7 +1,7 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "author": "kcissicknasty",
-  "game": "fo4",
+  "game": "Fallout4",
   "patch_mode": "non_destructive_runtime_ini",
   "runtime_targets": [
     "OG",
@@ -9,5 +9,24 @@
     "AE"
   ],
   "zero_comment_standard": true,
-  "outputs_dir": "F:/Claude/Claude outputs"
+  "outputs_dir": "F:/Claude/Claude outputs",
+  "fork_repo": "KCisSICKnasty/RobCo-Patcher",
+  "upstream_branch": "main",
+  "role": "Non-destructive runtime record patcher used by suite INIs",
+  "suite_targets": [
+    "FCOMiC",
+    "PALADIN",
+    "Radhorses",
+    "Cohesion"
+  ],
+  "read_only_default": true,
+  "env_overrides": {
+    "fo4_root": "LIBNASTY_FO4_ROOT",
+    "mo2_root": "LIBNASTY_MO2_ROOT",
+    "xedit_exe": "LIBNASTY_XEDIT",
+    "papyrus_compiler": "LIBNASTY_PAPYRUS_COMPILER",
+    "outputs_root": "LIBNASTY_OUTPUTS_ROOT",
+    "script_library": "LIBNASTY_SCRIPT_LIBRARY",
+    "duckdb_index": "LIBNASTY_DUCKDB"
+  }
 }
