@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "author": "kcissicknasty",
+  "game": "fo4",
+  "patch_mode": "non_destructive_runtime_ini",
+  "runtime_targets": [
+    "OG",
+    "NG",
+    "AE"
+  ],
+  "zero_comment_standard": true,
+  "outputs_dir": "F:/Claude/Claude outputs"
+}
